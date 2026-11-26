@@ -3,7 +3,11 @@ use Xmf\Request;
 use XoopsModules\Tadtools\Utility;
 
 // include_once "../../../../mainfile.php";
-require_once dirname(dirname(dirname(dirname(__DIR__)))) . '/include/cp_header.php';
+$cp_header = dirname(__DIR__, 4) . '/include/cp_header.php';
+if (!file_exists($cp_header)) {
+    $cp_header = dirname(__DIR__, 2) . '/include/cp_header.php';
+}
+require_once $cp_header;
 $op          = Request::getString('op');
 $v           = Request::getString('v');
 $tad_adm_mid = Request::getInt('tad_adm_mid');
@@ -17,6 +21,12 @@ $isactive = Request::getInt('isactive');
 $mids     = Request::getArray('mids');
 $module   = Request::getString('module');
 $modules  = Request::getArray('modules');
+
+$referer = $_SERVER['HTTP_REFERER'] ?? ($_SERVER['HTTP_ORIGIN'] ?? '');
+if ($op !== '' && ($referer === '' || strpos($referer, XOOPS_URL) !== 0)) {
+    redirect_header(XOOPS_URL . '/admin.php', 3, _NOPERM);
+    exit;
+}
 
 switch ($op) {
 
@@ -129,12 +139,14 @@ function module_update($modules)
 function change_module_display($mid, $weight)
 {
     global $xoopsDB;
+    $mid = (int) $mid;
     if ($weight == 'auto') {
         $sql          = "select max(`weight`)+1 from " . $xoopsDB->prefix('modules') . "  where `isactive`='1'";
         $result       = $xoopsDB->query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
         list($weight) = $xoopsDB->fetchRow($result);
     }
-    $sql = "update " . $xoopsDB->prefix('modules') . " set `weight`='$weight' where `mid`='$mid'";
+    $weight = (int) $weight;
+    $sql    = "update " . $xoopsDB->prefix('modules') . " set `weight`='$weight' where `mid`='$mid'";
     $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 }
 
@@ -142,7 +154,9 @@ function change_module_display($mid, $weight)
 function change_module_status($mid, $isactive)
 {
     global $xoopsDB;
-    $sql = "update " . $xoopsDB->prefix('modules') . " set `isactive`='$isactive' where `mid`='$mid'";
+    $mid      = (int) $mid;
+    $isactive = (int) $isactive;
+    $sql      = "update " . $xoopsDB->prefix('modules') . " set `isactive`='$isactive' where `mid`='$mid'";
     $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 }
 
@@ -150,7 +164,9 @@ function change_module_status($mid, $isactive)
 function update_module_title($mid, $name)
 {
     global $xoopsDB;
-    $sql = "update " . $xoopsDB->prefix('modules') . " set `name`='$name' where `mid`='$mid'";
+    $mid  = (int) $mid;
+    $name = $xoopsDB->escape($name);
+    $sql  = "update " . $xoopsDB->prefix('modules') . " set `name`='$name' where `mid`='$mid'";
     $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 }
 
@@ -164,7 +180,8 @@ function sql_mode()
 function tad_adm_power($tad_adm_mid)
 {
     global $xoopsDB;
-    $sql = 'insert into ' . $xoopsDB->prefix('group_permission') . " (gperm_itemid, gperm_groupid, gperm_modid, gperm_name) values('{$tad_adm_mid}', 3, 1, 'module_read')";
+    $tad_adm_mid = (int) $tad_adm_mid;
+    $sql         = 'insert into ' . $xoopsDB->prefix('group_permission') . " (gperm_itemid, gperm_groupid, gperm_modid, gperm_name) values('{$tad_adm_mid}', 3, 1, 'module_read')";
     $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 }
 
@@ -181,7 +198,7 @@ function theme_in_allowed()
     global $xoopsConfig, $xoopsDB;
 
     $xoopsConfig['theme_set_allowed'][] = $xoopsConfig['theme_set'];
-    $theme_set_allowed                  = serialize(array_values(array_unique($xoopsConfig['theme_set_allowed'])));
+    $theme_set_allowed                  = $xoopsDB->escape(serialize(array_values(array_unique($xoopsConfig['theme_set_allowed']))));
 
     $sql = 'update ' . $xoopsDB->prefix('config') . " set conf_value='{$theme_set_allowed}' where conf_name='theme_set_allowed'";
     $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
@@ -266,6 +283,7 @@ function debug_mode($v = 0)
 {
     global $xoopsDB;
 
+    $v   = (int) $v;
     $sql = "update " . $xoopsDB->prefix("config") . " set conf_value='$v' where conf_name='debug_mode'";
     $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 }
@@ -285,6 +303,7 @@ function sort_modules($mids = [])
     global $xoopsDB;
     $sort = 1;
     foreach ($mids as $mid) {
+        $mid = (int) $mid;
         $sql = "update " . $xoopsDB->prefix("modules") . " set `weight`='{$sort}' where `mid`='{$mid}'";
         $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
         $sort++;
