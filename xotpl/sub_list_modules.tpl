@@ -31,6 +31,9 @@
                     <div style="margin-top: 4px;" class="version-color">
                         <{$mod.info.dirname}> <{$mod.version}>
                     </div>
+                    <{if $mod.missing|default:false}>
+                        <div class="text-danger" style="margin-top: 4px;"><{$smarty.const._TAD_SIMPLE_MODULE_FILES_MISSING}></div>
+                    <{/if}>
                 </div>
             </li>
 
@@ -117,8 +120,8 @@
                     <{/if}>
 
 
-                    <{if $modules_type=="unable_modules"}>
-                        <a href="<{$xoops_url}>/modules/system/admin.php?fct=modulesadmin&op=uninstall&module=<{$mod.info.dirname}>" <{$toggle|default:''}>="tooltip" title="<{$smarty.const._TAD_SIMPLE_CLICK_TO_UNINSTALL_MODULE}>"><img class="img-fluid my" src="<{$xoops_url}>/modules/system/images/icons/transition/uninstall.png" alt="<{$smarty.const._TAD_SIMPLE_UNINSTALL}>" style="width: 24px; vertical-align: middle;"></a>
+                    <{if $modules_type=="unable_modules" || $mod.missing|default:false}>
+                        <a href="<{$xoops_url}>/modules/system/admin.php?fct=modulesadmin&op=uninstall&module=<{$mod.info.dirname|escape:'url'}>" <{$toggle|default:''}>="tooltip" title="<{$smarty.const._TAD_SIMPLE_CLICK_TO_UNINSTALL_MODULE}>"><img class="img-fluid my" src="<{$xoops_url}>/modules/system/images/icons/transition/uninstall.png" alt="<{$smarty.const._TAD_SIMPLE_UNINSTALL}>" style="width: 24px; vertical-align: middle;"></a>
                     <{else}>
 
                         <{if $mod.info.hasMain==0}>
@@ -133,7 +136,9 @@
                     <img class="img-fluid" src="<{$xoops_url}>/modules/system/images/icons/transition/success.png" alt="<{$smarty.const._TAD_SIMPLE_ENABLE}>" style="width: 24px; vertical-align: middle;">
                 <{/if}>
 
-                <{if $mod.version!=$mod.info.version}>
+                <{if $mod.missing|default:false}>
+                    <input type="checkbox" name="modules[]" value="<{$mod.info.dirname}>" id="<{$mod.mid}>">
+                <{elseif $mod.version!=$mod.info.version}>
                     <a href="<{$xoops_url}>/modules/system/admin.php?fct=modulesadmin&op=update&module=<{$mod.info.dirname}>&tad_adm_tpl=clean" class="popwin" <{$toggle|default:''}>="tooltip" title="<{$mod.version}>!=<{$mod.info.version}> <{$smarty.const._TAD_SIMPLE_CLICK_TO_UPDATE_MODULE}>"><img class="img-fluid my" src="<{$xoops_url}>/modules/system/images/icons/transition/messagebox_warning.png" alt="<{$smarty.const._TAD_SIMPLE_UPDATE}>" style="width: 24px; vertical-align: middle;"></a>
                     <input type="checkbox" name="modules[]" value="<{$mod.info.dirname}>" id="<{$mod.mid}>" <{if $mod.info.dirname}>checked<{/if}>>
                 <{else}>

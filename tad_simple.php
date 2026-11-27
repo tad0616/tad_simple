@@ -279,9 +279,23 @@ class TadSimpleGui extends XoopsSystemGui
         foreach ($mods as $mod) {
             $sadmin = $moduleperm_handler->checkRight('module_admin', $mod->getVar('mid'), $xoopsUser->getGroups());
             if ($sadmin) {
-                $rtn                = [];
-                tad_simple_safe_module_info($mod->getVar('dirname', 'n'));
-                $info               = $mod->getInfo();
+                $rtn     = [];
+                $dirname = basename((string) $mod->getVar('dirname', 'n'));
+                // 模組目錄已被刪除、只剩資料庫紀錄時，不呼叫 getInfo()（會輸出錯誤訊息），
+                // 改用資料庫的值組出基本資訊，讓後台仍可顯示並反安裝
+                $rtn['missing'] = !is_file(XOOPS_ROOT_PATH . "/modules/{$dirname}/xoops_version.php");
+                if ($rtn['missing']) {
+                    $info = [
+                        'dirname'  => $dirname,
+                        'name'     => (string) $mod->getVar('name', 'n'),
+                        'version'  => $mod->getVar('version'),
+                        'hasMain'  => 0,
+                        'hasAdmin' => 0,
+                    ];
+                } else {
+                    tad_simple_safe_module_info($dirname);
+                    $info = $mod->getInfo();
+                }
                 $rtn['mid']         = $mod->getVar('mid');
                 $rtn['hasmain']     = $mod->getVar('hasmain');
                 $rtn['isactive']    = $mod->getVar('isactive');
@@ -296,7 +310,7 @@ class TadSimpleGui extends XoopsSystemGui
                 $rtn['title']       = htmlspecialchars($info['name'], ENT_QUOTES);
                 // getVar() 預設已跳脫，取原值再跳脫一次，避免 & 等字元被重複編碼
                 $rtn['name']        = htmlspecialchars((string) $mod->getVar('name', 'n'), ENT_QUOTES);
-                $rtn['description'] = $mod->getInfo('description');
+                $rtn['description'] = $info['description'] ?? '';
                 $rtn['absolute']    = 1;
                 if (isset($info['icon_big'])) {
                     $rtn['icon'] = XOOPS_URL . "/modules/{$info['dirname']}/{$info['icon_big']}";
@@ -304,9 +318,15 @@ class TadSimpleGui extends XoopsSystemGui
                     $rtn['icon'] = XOOPS_URL . "/modules/{$info['dirname']}/{$info['image']}";
                 }
                 $rtn['info']                                         = $info;
-                $adminmenu                                           = isset($info['adminmenu']) ? $info['adminmenu'] : null;
-                $rtn['admin_menu']                                   = $this->adminmenu(XOOPS_ROOT_PATH . "/modules/{$info['dirname']}/", $adminmenu);
-                list($rtn['interface_menu'], $rtn['interface_icon']) = $this->interface_menu($info['dirname']);
+                if ($rtn['missing']) {
+                    $rtn['admin_menu']     = [];
+                    $rtn['interface_menu'] = [];
+                    $rtn['interface_icon'] = [];
+                } else {
+                    $adminmenu                                           = isset($info['adminmenu']) ? $info['adminmenu'] : null;
+                    $rtn['admin_menu']                                   = $this->adminmenu(XOOPS_ROOT_PATH . "/modules/{$info['dirname']}/", $adminmenu);
+                    list($rtn['interface_menu'], $rtn['interface_icon']) = $this->interface_menu($info['dirname']);
+                }
 
                 if ($rtn['isactive']) {
                     if ($rtn['hasmain']) {

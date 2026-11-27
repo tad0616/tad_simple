@@ -64,3 +64,4 @@ define('_TAD_SIMPLE_INSTALL_TAD_BLOCKS', 'Advanced Block Management');
 define('_TAD_SIMPLE_INSTALL_ONLINE_BLOCKS', 'Online Installation Blocks');
 define('_TAD_SIMPLE_TOKEN_ERROR', 'Security check failed, please reload the page and try again');
 define('_TAD_SIMPLE_SORT_DONE', 'Sorting completed');
+define('_TAD_SIMPLE_MODULE_FILES_MISSING', 'Module files no longer exist. Uninstall to remove leftover data');
