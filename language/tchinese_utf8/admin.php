@@ -62,3 +62,5 @@ define('_TAD_SIMPLE_INSTALL_ONLINE_MODULES', '線上安裝模組');
 define('_TAD_SIMPLE_INSTALL_BLOCKS', '傳統區塊管理');
 define('_TAD_SIMPLE_INSTALL_TAD_BLOCKS', '進階區塊管理');
 define('_TAD_SIMPLE_INSTALL_ONLINE_BLOCKS', '線上安裝區塊');
+define('_TAD_SIMPLE_TOKEN_ERROR', '安全驗證失敗，請重新整理頁面後再操作一次');
+define('_TAD_SIMPLE_SORT_DONE', '排序完成');

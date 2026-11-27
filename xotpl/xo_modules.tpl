@@ -8,6 +8,7 @@
     <div class="resp-tabs-container admin-vert">
         <div>
             <form action="<{$xoops_url}>/modules/system/themes/tad_simple/tools.php" method="post">
+                <input type="hidden" name="XOOPS_TOKEN_REQUEST" value="<{$tad_simple_token|default:''|escape}>">
                 <{if $modules|default:false}>
                     <{assign var="modules_type" value="modules"}>
                     <{assign var="list_modules" value=$modules|default:''}>
@@ -36,6 +37,7 @@
         </div>
         <div>
             <form action="<{$xoops_url}>/modules/system/themes/tad_simple/tools.php" method="post">
+                <input type="hidden" name="XOOPS_TOKEN_REQUEST" value="<{$tad_simple_token|default:''|escape}>">
                 <{if $unable_modules|default:false}>
                     <{assign var="modules_type" value="unable_modules"}>
                     <{assign var="list_modules" value=$unable_modules|default:''}>

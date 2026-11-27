@@ -13,7 +13,7 @@
     </div>
      <div class="row" style="margin-bottom: 0.5rem;">
         <label class="col-sm-6"><{$smarty.const._TAD_SIMPLE_VERSION_WEB}></label>
-        <div class="col-sm-6"><{$lang_web_version|default:''}></div>
+        <div class="col-sm-6"><{$lang_web_version|default:''|escape}></div>
     </div>
 
      <div class="row" style="margin-bottom: 0.5rem;">
@@ -59,14 +59,14 @@
     </div>
     <div class="row" style="margin-bottom: 0.5rem;">
        <label class="col-sm-6">REMOTE IP</label>
-       <div class="col-sm-6"><{$remote_ip|default:''}></div>
+       <div class="col-sm-6"><{$remote_ip|default:''|escape}></div>
    </div>
    <div class="row" style="margin-bottom: 0.5rem;">
       <label class="col-sm-6">HTTP_X_FORWARDED_FOR</label>
-      <div class="col-sm-6"><{$forwarded_ip|default:''}></div>
+      <div class="col-sm-6"><{$forwarded_ip|default:''|escape}></div>
   </div>
   <div class="row" style="margin-bottom: 0.5rem;">
      <label class="col-sm-6">Tad Simple Version</label>
-     <div class="col-sm-6">2.0</div>
+     <div class="col-sm-6"><{$tad_simple_version|default:''|escape}></div>
  </div>
 </div>

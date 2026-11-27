@@ -34,6 +34,33 @@ if (!function_exists('tad_simple_safe_constants')) {
     }
 }
 
+if (!function_exists('tad_simple_safe_module_info')) {
+    // 讀取模組 xoops_version.php（$module->getInfo()）前呼叫，避免模組缺少語系常數時整個後台無法進入
+    function tad_simple_safe_module_info($dirname)
+    {
+        global $xoopsConfig;
+
+        $dirname = basename((string) $dirname);
+        if ('' === $dirname) {
+            return;
+        }
+        $mod_path = XOOPS_ROOT_PATH . "/modules/{$dirname}";
+
+        // 先依核心 XoopsModule::loadInfo() 相同順序載入 modinfo 語系，
+        // 讓有翻譯的常數保留原值，之後核心的 include_once 也不會重複載入
+        $lang_file = "{$mod_path}/language/{$xoopsConfig['language']}/modinfo.php";
+        if (!is_file($lang_file)) {
+            $lang_file = "{$mod_path}/language/english/modinfo.php";
+        }
+        if (is_file($lang_file)) {
+            include_once $lang_file;
+        }
+
+        // 仍未定義的常數才補上（以常數名稱當作顯示文字）
+        tad_simple_safe_constants("{$mod_path}/xoops_version.php");
+    }
+}
+
 class TadSimpleGui extends XoopsSystemGui
 {
     public function __construct()
@@ -81,6 +108,8 @@ class TadSimpleGui extends XoopsSystemGui
         }
         $tpl->assign('bootstrap', $_SESSION['bootstrap']);
         $tpl->assign('clean_templates', $clean_templates);
+        // tools.php 的所有操作都要帶這個 Token
+        $tpl->assign('tad_simple_token', $GLOBALS['xoopsSecurity']->createToken());
         $tpl->assign('debug', $xoopsConfig['debug_mode']);
         $tpl->assign('theme_fromfile', $xoopsConfig['theme_fromfile']);
 
@@ -113,7 +142,7 @@ class TadSimpleGui extends XoopsSystemGui
         $tpl->assign('filecount', $filecount);
 
         $clean_mode = 0;
-        if (isset($_REQUEST['tad_adm_tpl']) and $_REQUEST['tad_adm_tpl'] == "clean") {
+        if (\Xmf\Request::getString('tad_adm_tpl', '', 'REQUEST') === 'clean') {
             $clean_mode = 1;
         }
         $tpl->assign('clean_mode', $clean_mode);
@@ -159,6 +188,15 @@ class TadSimpleGui extends XoopsSystemGui
         $result         = $xoopsDB->queryF($sql);
         list($sql_mode) = $xoopsDB->fetchRow($result);
         $tpl->assign('sql_mode', $sql_mode);
+        // 在 PHP 端判斷是否含嚴格模式，避免樣板把 strpos 當修飾器（Smarty 5 不支援）
+        $sql_mode_strict = false;
+        foreach (['STRICT_TRANS_TABLES', 'NO_ZERO_IN_DATE', 'NO_ZERO_DATE', 'ERROR_FOR_DIVISION_BY_ZERO', 'ONLY_FULL_GROUP_BY'] as $strict_mode) {
+            if (false !== strpos((string) $sql_mode, $strict_mode)) {
+                $sql_mode_strict = true;
+                break;
+            }
+        }
+        $tpl->assign('sql_mode_strict', $sql_mode_strict);
 
         $tpl->assign('lang_server_api', PHP_SAPI);
         $tpl->assign('lang_os_name', PHP_OS);
@@ -174,6 +212,8 @@ class TadSimpleGui extends XoopsSystemGui
         $tpl->assign('remote_ip', $_SERVER['REMOTE_ADDR']);
         $forwarded_ip = isset($_SERVER['HTTP_X_FORWARDED_FOR']) ? $_SERVER['HTTP_X_FORWARDED_FOR'] : '';
         $tpl->assign('forwarded_ip', $forwarded_ip);
+        $version_file = __DIR__ . '/version.txt';
+        $tpl->assign('tad_simple_version', is_file($version_file) ? trim((string) file_get_contents($version_file)) : '');
 
         //add SYSTEM  Menu items
         include __DIR__ . '/menu.php';
@@ -224,7 +264,10 @@ class TadSimpleGui extends XoopsSystemGui
 
         $moduleperm_handler = xoops_getHandler('groupperm');
 
-        if (is_object($xoopsModule) || !empty($_GET['xoopsorgnews'])) {
+        if (is_object($xoopsModule) || '' !== \Xmf\Request::getString('xoopsorgnews', '', 'GET')) {
+            if (is_object($xoopsModule)) {
+                tad_simple_safe_module_info($xoopsModule->getVar('dirname', 'n'));
+            }
             if (is_object($xoopsModule) && file_exists($file = XOOPS_ROOT_PATH . '/modules/' . $xoopsModule->getVar('dirname') . '/' . $xoopsModule->getInfo('adminmenu'))) {
                 tad_simple_safe_constants($file);
                 include $file;
@@ -237,6 +280,7 @@ class TadSimpleGui extends XoopsSystemGui
             $sadmin = $moduleperm_handler->checkRight('module_admin', $mod->getVar('mid'), $xoopsUser->getGroups());
             if ($sadmin) {
                 $rtn                = [];
+                tad_simple_safe_module_info($mod->getVar('dirname', 'n'));
                 $info               = $mod->getInfo();
                 $rtn['mid']         = $mod->getVar('mid');
                 $rtn['hasmain']     = $mod->getVar('hasmain');
@@ -250,7 +294,8 @@ class TadSimpleGui extends XoopsSystemGui
                     $rtn['link'] = XOOPS_URL . '/modules/system/admin.php?fct=preferences&amp;op=showmod&amp;mod=' . $mod->getVar('mid');
                 }
                 $rtn['title']       = htmlspecialchars($info['name'], ENT_QUOTES);
-                $rtn['name']        = htmlspecialchars($mod->getVar('name'), ENT_QUOTES);
+                // getVar() 預設已跳脫，取原值再跳脫一次，避免 & 等字元被重複編碼
+                $rtn['name']        = htmlspecialchars((string) $mod->getVar('name', 'n'), ENT_QUOTES);
                 $rtn['description'] = $mod->getInfo('description');
                 $rtn['absolute']    = 1;
                 if (isset($info['icon_big'])) {
@@ -305,7 +350,7 @@ class TadSimpleGui extends XoopsSystemGui
             if (file_exists(XOOPS_ROOT_PATH . "/modules/{$dirname}/language/{$xoopsConfig['language']}/main.php")) {
                 require_once XOOPS_ROOT_PATH . "/modules/{$dirname}/language/{$xoopsConfig['language']}/main.php";
             }
-
+
             tad_simple_safe_constants(XOOPS_ROOT_PATH . "/modules/$dirname/interface.php");
             require_once XOOPS_ROOT_PATH . "/modules/$dirname/interface.php";
             return [$interface_menu, $interface_icon];

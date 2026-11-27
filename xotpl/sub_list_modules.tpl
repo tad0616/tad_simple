@@ -26,7 +26,7 @@
 
                 <div style="display: inline-block; margin-left: 4px;">
                     <div class="tad_mod_title">
-                        <span class="tad-simple-editable enable-color" title="<{$mod.title}>" data-name="title" data-type="text" data-pk="<{$mod.mid}>" data-title="<{$smarty.const._TAD_SIMPLE_MODIFY_MODULE_NAME}>" data-params="{op: 'update_module_title'}"><{$mod.name}></span>
+                        <span class="tad-simple-editable enable-color" title="<{$mod.title}>" data-name="title" data-type="text" data-pk="<{$mod.mid}>" data-title="<{$smarty.const._TAD_SIMPLE_MODIFY_MODULE_NAME}>"><{$mod.name}></span>
                     </div>
                     <div style="margin-top: 4px;" class="version-color">
                         <{$mod.info.dirname}> <{$mod.version}>
@@ -111,9 +111,9 @@
                 <div class="vcell"><{$smarty.const._TAD_SIMPLE_FUNCTION}></div>
                 <{if $mod.info.dirname!='system'}>
                     <{if $mod.isactive|default:false}>
-                        <a href="<{$xoops_url}>/modules/system/themes/tad_simple/tools.php?op=change_module_status&mid=<{$mod.mid}>&isactive=0" <{$toggle|default:''}>="tooltip" title="<{$smarty.const._TAD_SIMPLE_CLICK_TO_UNABLE_MODULE}>"><img class="img-fluid my" src="<{$xoops_url}>/modules/system/images/icons/transition/success.png" alt="<{$smarty.const._TAD_SIMPLE_ENABLE}>" style="width: 24px; vertical-align: middle;"></a>
+                        <a href="#" data-tad-simple-op="change_module_status" data-mid="<{$mod.mid}>" data-isactive="0" <{$toggle|default:''}>="tooltip" title="<{$smarty.const._TAD_SIMPLE_CLICK_TO_UNABLE_MODULE}>"><img class="img-fluid my" src="<{$xoops_url}>/modules/system/images/icons/transition/success.png" alt="<{$smarty.const._TAD_SIMPLE_ENABLE}>" style="width: 24px; vertical-align: middle;"></a>
                     <{else}>
-                        <a href="<{$xoops_url}>/modules/system/themes/tad_simple/tools.php?op=change_module_status&mid=<{$mod.mid}>&isactive=1" <{$toggle|default:''}>="tooltip" title="<{$smarty.const._TAD_SIMPLE_CLICK_TO_ENABLE_MODULE}>"><img class="img-fluid my" src="<{$xoops_url}>/modules/system/images/icons/transition/cancel.png" alt="<{$smarty.const._TAD_SIMPLE_UNABLE}>" style="width: 24px; vertical-align: middle;"></a>
+                        <a href="#" data-tad-simple-op="change_module_status" data-mid="<{$mod.mid}>" data-isactive="1" <{$toggle|default:''}>="tooltip" title="<{$smarty.const._TAD_SIMPLE_CLICK_TO_ENABLE_MODULE}>"><img class="img-fluid my" src="<{$xoops_url}>/modules/system/images/icons/transition/cancel.png" alt="<{$smarty.const._TAD_SIMPLE_UNABLE}>" style="width: 24px; vertical-align: middle;"></a>
                     <{/if}>
 
 
@@ -123,9 +123,9 @@
 
                         <{if $mod.info.hasMain==0}>
                         <{elseif $mod.weight}>
-                            <a href="<{$xoops_url}>/modules/system/themes/tad_simple/tools.php?op=change_module_display&mid=<{$mod.mid}>&weight=0" <{$toggle|default:''}>="tooltip" title="(<{$smarty.const._TAD_SIMPLE_SEQUENCE}> <{$mod.weight}>) <{$smarty.const._TAD_SIMPLE_CLICK_TO_HIDE}>" class="btn-my btn-enable"> <{$mod.weight}> </a>
+                            <a href="#" data-tad-simple-op="change_module_display" data-mid="<{$mod.mid}>" data-weight="0" <{$toggle|default:''}>="tooltip" title="(<{$smarty.const._TAD_SIMPLE_SEQUENCE}> <{$mod.weight}>) <{$smarty.const._TAD_SIMPLE_CLICK_TO_HIDE}>" class="btn-my btn-enable"> <{$mod.weight}> </a>
                         <{else}>
-                            <a href="<{$xoops_url}>/modules/system/themes/tad_simple/tools.php?op=change_module_display&mid=<{$mod.mid}>&weight=auto" <{$toggle|default:''}>="tooltip" title="<{$smarty.const._TAD_SIMPLE_CLICK_TO_SHOW}>" class="btn-my btn-unable"><{$smarty.const._TAD_SIMPLE_HIDE}></a>
+                            <a href="#" data-tad-simple-op="change_module_display" data-mid="<{$mod.mid}>" data-weight="auto" <{$toggle|default:''}>="tooltip" title="<{$smarty.const._TAD_SIMPLE_CLICK_TO_SHOW}>" class="btn-my btn-unable"><{$smarty.const._TAD_SIMPLE_HIDE}></a>
                         <{/if}>
                     <{/if}>
 

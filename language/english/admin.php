@@ -62,3 +62,5 @@ define('_TAD_SIMPLE_INSTALL_ONLINE_MODULES', 'Online installation modules');
 define('_TAD_SIMPLE_INSTALL_BLOCKS', 'Legacy Block Management');
 define('_TAD_SIMPLE_INSTALL_TAD_BLOCKS', 'Advanced Block Management');
 define('_TAD_SIMPLE_INSTALL_ONLINE_BLOCKS', 'Online Installation Blocks');
+define('_TAD_SIMPLE_TOKEN_ERROR', 'Security check failed, please reload the page and try again');
+define('_TAD_SIMPLE_SORT_DONE', 'Sorting completed');

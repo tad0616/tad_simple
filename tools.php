@@ -18,6 +18,11 @@ $mids     = Request::getArray('mids');
 $module   = Request::getString('module');
 $modules  = Request::getArray('modules');
 
+// 所有操作都會改變網站狀態：只接受 POST，並驗證 XOOPS Token
+if ('' !== $op) {
+    tad_simple_check_token($op);
+}
+
 switch ($op) {
 
     case "module_uninstall":
@@ -41,8 +46,8 @@ switch ($op) {
         exit;
 
     case "sort_modules":
+        // 拖曳排序是 AJAX 請求，前端收到回應後會自行重新整理，不需轉址
         sort_modules($mids);
-        header("location: " . XOOPS_URL . "/admin.php");
         exit;
 
     case "update_module_title":
@@ -90,6 +95,31 @@ switch ($op) {
 
 }
 
+// 檢查請求方法與 XOOPS Token，失敗就導回後台首頁
+function tad_simple_check_token($op)
+{
+    global $xoopsConfig;
+
+    $lang_file = __DIR__ . "/language/{$xoopsConfig['language']}/admin.php";
+    if (!is_file($lang_file)) {
+        $lang_file = __DIR__ . '/language/english/admin.php';
+    }
+    include_once $lang_file;
+
+    // 修改模組名稱是 x-editable 的 AJAX 請求，頁面不會重新整理，Token 驗證後保留給下一次編輯使用
+    $clear_token = ('update_module_title' !== $op);
+    if ('POST' !== Request::getMethod() || !$GLOBALS['xoopsSecurity']->check($clear_token)) {
+        // AJAX 操作（x-editable、拖曳排序）回傳 403，讓前端知道沒有存檔
+        if (in_array($op, ['update_module_title', 'sort_modules'], true)) {
+            http_response_code(403);
+            header('Content-Type: text/plain; charset=utf-8');
+            echo _TAD_SIMPLE_TOKEN_ERROR;
+            exit;
+        }
+        redirect_header(XOOPS_URL . '/admin.php', 3, _TAD_SIMPLE_TOKEN_ERROR);
+    }
+}
+
 function module_uninstall($modules)
 {
     xoops_loadLanguage('admin/modulesadmin', 'system');
@@ -134,7 +164,10 @@ function change_module_display($mid, $weight)
         $result       = $xoopsDB->query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
         list($weight) = $xoopsDB->fetchRow($result);
     }
-    $sql = "update " . $xoopsDB->prefix('modules') . " set `weight`='$weight' where `mid`='$mid'";
+    // 只接受整數，避免 SQL 注入
+    $weight = (int) $weight;
+    $mid    = (int) $mid;
+    $sql    = "update " . $xoopsDB->prefix('modules') . " set `weight`='$weight' where `mid`='$mid'";
     $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 }
 
@@ -142,7 +175,9 @@ function change_module_display($mid, $weight)
 function change_module_status($mid, $isactive)
 {
     global $xoopsDB;
-    $sql = "update " . $xoopsDB->prefix('modules') . " set `isactive`='$isactive' where `mid`='$mid'";
+    $isactive = (int) $isactive ? 1 : 0;
+    $mid      = (int) $mid;
+    $sql      = "update " . $xoopsDB->prefix('modules') . " set `isactive`='$isactive' where `mid`='$mid'";
     $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 }
 
@@ -150,14 +185,18 @@ function change_module_status($mid, $isactive)
 function update_module_title($mid, $name)
 {
     global $xoopsDB;
-    $sql = "update " . $xoopsDB->prefix('modules') . " set `name`='$name' where `mid`='$mid'";
+    $mid = (int) $mid;
+    $sql = "update " . $xoopsDB->prefix('modules') . " set `name`=" . $xoopsDB->quoteString((string) $name) . " where `mid`='$mid'";
     $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 }
 
 function sql_mode()
 {
     global $xoopsDB;
-    $sql = "SET GLOBAL sql_mode = 'NO_ENGINE_SUBSTITUTION '; SET SESSION sql_mode = 'NO_ENGINE_SUBSTITUTION ';";
+    // mysqli 一次只能執行一個語句，需分開送出；SET GLOBAL 需要資料庫帳號有 SUPER（或 SYSTEM_VARIABLES_ADMIN）權限
+    $sql = "SET GLOBAL sql_mode = 'NO_ENGINE_SUBSTITUTION'";
+    $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
+    $sql = "SET SESSION sql_mode = 'NO_ENGINE_SUBSTITUTION'";
     $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 }
 
@@ -237,9 +276,7 @@ function clear_cache()
 //刪除目錄檔案
 function tad_simple_delete_directory($dirname, $rmdir = false)
 {
-    if (is_dir($dirname)) {
-        $dir_handle = opendir($dirname);
-    }
+    $dir_handle = is_dir($dirname) ? opendir($dirname) : false;
 
     if (!$dir_handle) {
         return false;
@@ -266,6 +303,7 @@ function debug_mode($v = 0)
 {
     global $xoopsDB;
 
+    $v   = (int) $v;
     $sql = "update " . $xoopsDB->prefix("config") . " set conf_value='$v' where conf_name='debug_mode'";
     $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 }
@@ -285,9 +323,11 @@ function sort_modules($mids = [])
     global $xoopsDB;
     $sort = 1;
     foreach ($mids as $mid) {
+        $mid = (int) $mid;
         $sql = "update " . $xoopsDB->prefix("modules") . " set `weight`='{$sort}' where `mid`='{$mid}'";
         $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
         $sort++;
     }
-    echo "排序完成 (" . date("Y-m-d H:i:s") . ")";
+    header('Content-Type: text/plain; charset=utf-8');
+    echo _TAD_SIMPLE_SORT_DONE . ' (' . date('Y-m-d H:i:s') . ')';
 }
