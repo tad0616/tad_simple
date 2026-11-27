@@ -3,7 +3,11 @@ use Xmf\Request;
 use XoopsModules\Tadtools\Utility;
 
 // include_once "../../../../mainfile.php";
-require_once dirname(dirname(dirname(dirname(__DIR__)))) . '/include/cp_header.php';
+$cp_header = dirname(__DIR__, 4) . '/include/cp_header.php';
+if (!file_exists($cp_header)) {
+    $cp_header = dirname(__DIR__, 2) . '/include/cp_header.php';
+}
+require_once $cp_header;
 $op          = Request::getString('op');
 $v           = Request::getString('v');
 $tad_adm_mid = Request::getInt('tad_adm_mid');
@@ -203,7 +207,8 @@ function sql_mode()
 function tad_adm_power($tad_adm_mid)
 {
     global $xoopsDB;
-    $sql = 'insert into ' . $xoopsDB->prefix('group_permission') . " (gperm_itemid, gperm_groupid, gperm_modid, gperm_name) values('{$tad_adm_mid}', 3, 1, 'module_read')";
+    $tad_adm_mid = (int) $tad_adm_mid;
+    $sql         = 'insert into ' . $xoopsDB->prefix('group_permission') . " (gperm_itemid, gperm_groupid, gperm_modid, gperm_name) values('{$tad_adm_mid}', 3, 1, 'module_read')";
     $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 }
 
@@ -220,7 +225,7 @@ function theme_in_allowed()
     global $xoopsConfig, $xoopsDB;
 
     $xoopsConfig['theme_set_allowed'][] = $xoopsConfig['theme_set'];
-    $theme_set_allowed                  = serialize(array_values(array_unique($xoopsConfig['theme_set_allowed'])));
+    $theme_set_allowed                  = $xoopsDB->escape(serialize(array_values(array_unique($xoopsConfig['theme_set_allowed']))));
 
     $sql = 'update ' . $xoopsDB->prefix('config') . " set conf_value='{$theme_set_allowed}' where conf_name='theme_set_allowed'";
     $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);

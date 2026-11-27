@@ -117,16 +117,16 @@ class TadSimpleGui extends XoopsSystemGui
         $tpl->assign('theme_in_allowed', in_array($theme_name, $theme_set_allowed));
 
         $sql               = "select conf_value from " . $xoopsDB->prefix("config") . " where conf_name='auth_method'";
-        $result            = $xoopsDB->queryF($sql) or web_error($sql);
+        $result            = $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
         list($auth_method) = $xoopsDB->fetchRow($result);
         $tpl->assign('auth_method', $auth_method);
 
         $sql               = "select mid from " . $xoopsDB->prefix("modules") . " where dirname='tad_adm'";
-        $result            = $xoopsDB->queryF($sql) or web_error($sql);
+        $result            = $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
         list($tad_adm_mid) = $xoopsDB->fetchRow($result);
         $tpl->assign('tad_adm_mid', $tad_adm_mid);
         $sql                    = "select gperm_id from " . $xoopsDB->prefix("group_permission") . " where gperm_itemid='$tad_adm_mid' and gperm_groupid='3' and gperm_modid='1' and gperm_name='module_read'";
-        $result                 = $xoopsDB->queryF($sql) or web_error($sql);
+        $result                 = $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
         list($tad_adm_gperm_id) = $xoopsDB->fetchRow($result);
         $tpl->assign('tad_adm_gperm_id', $tad_adm_gperm_id);
 
